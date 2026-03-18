@@ -531,14 +531,25 @@ var UN='siva', UK='515';
 
 // ════════════════════════════
 // SUPABASE CONFIG
+// ────────────────────────────
+// IMPORTANT: Replace the two lines below with YOUR actual
+// Supabase Project URL and anon key ONCE, then paste the
+// whole file to GitHub. After that, share links work for
+// everyone instantly — no setup screen, no keys needed.
 // ════════════════════════════
-var SB_URL='', SB_KEY='';
-var SUPA_READY=false;
+var SB_URL = 'https://rewlkyatmpmjvtnqitkt.supabase.co'
+var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJld2xreWF0bXBtanZ0bnFpdGt0Ii...'
+
+// These are always ready once hardcoded above
+var SUPA_READY = (SB_URL.startsWith('https://') && SB_KEY.length > 20);
 
 function loadSupaConfig(){
-  SB_URL=(localStorage.getItem('iw_sb_url')||'').trim();
-  SB_KEY=(localStorage.getItem('iw_sb_key')||'').trim();
-  SUPA_READY=!!(SB_URL&&SB_KEY);
+  // If not hardcoded yet, fall back to localStorage (setup screen)
+  if(!SUPA_READY){
+    var lsUrl=(localStorage.getItem('iw_sb_url')||'').trim();
+    var lsKey=(localStorage.getItem('iw_sb_key')||'').trim();
+    if(lsUrl && lsKey){ SB_URL=lsUrl; SB_KEY=lsKey; SUPA_READY=true; }
+  }
 }
 function saveSupabase(){
   var url=document.getElementById('sb-url').value.trim();
@@ -615,34 +626,58 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 // ════════════════════════════
-// PUBLIC VIEW (shared link)
+// PUBLIC VIEW — opens instantly for anyone with the link
+// No login, no setup screen, no config needed by the viewer
 // ════════════════════════════
 async function showPublicView(shareId){
+  // Hide every app screen — only show the public reader
   document.getElementById('loading').classList.remove('show');
+  document.getElementById('setup').style.display='none';
+  document.getElementById('lp').style.display='none';
+  document.getElementById('app').style.display='none';
   document.getElementById('pub-view').style.display='block';
   document.body.style.overflow='auto';
   document.body.style.height='auto';
 
-  if(!SUPA_READY){
-    document.getElementById('pub-content').innerHTML='<div class="pub-loading" style="color:#c8a96e">This document requires Supabase to be configured.<br><br><a href="'+window.location.pathname+'" style="color:#c8a96e">Open app to configure →</a></div>';
+  // Keys are hardcoded in the app — viewer needs nothing
+  if(!SB_URL.startsWith('https://') || SB_KEY.length < 20){
+    document.getElementById('pub-content').innerHTML=
+      '<div class="pub-loading" style="color:#ff6b6b">'+
+      '⚠ Share links are not active yet.<br><br>'+
+      '<span style="color:#777;font-size:12px">The app owner needs to add their Supabase credentials to the file.</span>'+
+      '</div>';
     return;
   }
   try{
     var doc=await sbShareGet(shareId);
-    if(!doc){ document.getElementById('pub-content').innerHTML='<div class="pub-loading">Document not found or link has expired.</div>'; return; }
-    var bg=doc.bg||'#111';
+    if(!doc){
+      document.getElementById('pub-content').innerHTML=
+        '<div class="pub-loading">Document not found or this link has expired.</div>';
+      return;
+    }
+    var bg=doc.bg||'#111111';
     document.getElementById('pub-view').style.background=bg;
     var br=getBright(bg);
-    var tc=br>145?'#111':'#e8e8e8';
-    document.getElementById('pub-view').style.color=tc;
-    // inject dynamic styles for pub view based on bg
-    var style=document.createElement('style');
-    style.textContent='.pub-title{color:'+tc+'!important}.pub-body{color:'+(br>145?'#333':'#ccc')+'!important}.pub-logo,.pub-foot{color:'+(br>145?'#888':'#555')+'!important}.pub-body h1,.pub-body h2,.pub-body h3{color:'+tc+'!important}';
-    document.head.appendChild(style);
-    document.getElementById('pub-content').innerHTML='<div class="pub-title">'+escH(doc.title||'Untitled')+'</div><div class="pub-body">'+doc.content+'</div>';
-    document.title=doc.title+' — inkwell';
+    var textCol=br>145?'#111111':'#e8e8e8';
+    var bodyCol=br>145?'#333333':'#cccccc';
+    var muteCol=br>145?'#888888':'#555555';
+    var st=document.createElement('style');
+    st.textContent=[
+      '.pub-title{color:'+textCol+'!important}',
+      '.pub-body{color:'+bodyCol+'!important}',
+      '.pub-body h1,.pub-body h2,.pub-body h3{color:'+textCol+'!important}',
+      '.pub-body strong{color:'+textCol+'!important}',
+      '.pub-logo,.pub-foot{color:'+muteCol+'!important}',
+      '.pub-body blockquote{color:'+muteCol+'!important}'
+    ].join('');
+    document.head.appendChild(st);
+    document.getElementById('pub-content').innerHTML=
+      '<div class="pub-title">'+escH(doc.title||'Untitled')+'</div>'+
+      '<div class="pub-body">'+doc.content+'</div>';
+    document.title=(doc.title||'Document')+' — inkwell';
   }catch(e){
-    document.getElementById('pub-content').innerHTML='<div class="pub-loading">Could not load document. Please try again.</div>';
+    document.getElementById('pub-content').innerHTML=
+      '<div class="pub-loading">Could not load the document. Please try again.</div>';
   }
 }
 
@@ -1133,3 +1168,4 @@ function escH(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 </script>
 </body>
 </html>
+
